@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Full-Stack App (Student Build)</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:ital,wght@0,300;0,600;0,700;1,300&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #F7F5F0;
+      --surface: #FDFCF9;
+      --border: #E2DDD6;
+      --accent: #2A5C45;
+      --accent-light: #EAF2EC;
+      --accent-dim: #3D7A5E;
+      --danger: #C0392B;
+      --danger-light: #FDF0EF;
+      --warn: #B7791F;
+      --warn-light: #FEF3C7;
+      --text: #1A1A18;
+      --text-muted: #6B6860;
+      --text-faint: #ADA89F;
+      --mono: 'DM Mono', monospace;
+      --serif: 'Fraunces', Georgia, serif;
+      --sans: 'DM Sans', sans-serif;
+      --radius: 6px;
+      --shadow: 0 1px 4px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.04);
+      --shadow-md: 0 2px 8px rgba(0,0,0,0.08), 0 8px 32px rgba(0,0,0,0.06);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body { font-family: var(--sans); background: var(--bg); color: var(--text); min-height: 100vh; font-size: 15px; line-height: 1.6; }
+
+    /* NAV */
+    nav { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 2rem; height: 56px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; }
+    .nav-brand { font-family: var(--serif); font-size: 1.1rem; font-weight: 600; color: var(--accent); letter-spacing: -0.02em; text-decoration: none; cursor: pointer; }
+    .nav-links { display: flex; align-items: center; gap: 0.25rem; }
+    .nav-links button, .dropdown-trigger { background: none; border: none; cursor: pointer; font-family: var(--sans); font-size: 0.875rem; color: var(--text-muted); padding: 0.4rem 0.75rem; border-radius: var(--radius); transition: background 0.15s, color 0.15s; font-weight: 400; }
+    .nav-links button:hover, .dropdown-trigger:hover { background: var(--accent-light); color: var(--accent); }
+    .dropdown { position: relative; }
+    .dropdown-menu { display: none; position: absolute; right: 0; top: calc(100% + 8px); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-md); min-width: 180px; overflow: hidden; z-index: 200; }
+    .dropdown.open .dropdown-menu { display: block; }
+    .dropdown-menu button { width: 100%; text-align: left; border-radius: 0; padding: 0.6rem 1rem; display: block; border-bottom: 1px solid var(--border); }
+    .dropdown-menu button:last-child { border-bottom: none; }
+    .dropdown-username { font-size: 0.75rem; color: var(--text-faint); padding: 0.5rem 1rem 0.25rem; border-bottom: 1px solid var(--border); font-family: var(--mono); }
+
+    /* LAYOUT */
+    main { max-width: 720px; margin: 0 auto; padding: 2.5rem 1.5rem; }
+
+    /* PAGE VISIBILITY */
+    .page { display: none; animation: fadeIn 0.2s ease; }
+    .page.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+    body.not-authenticated .role-logged-in { display: none; }
+    body.authenticated .role-logged-out { display: none; }
+    .role-admin { display: none; }
+    body.is-admin .role-admin { display: block; }
+
+    /* TYPOGRAPHY */
+    .page-title { font-family: var(--serif); font-size: 2rem; font-weight: 600; color: var(--text); letter-spacing: -0.03em; margin-bottom: 0.25rem; }
+    .page-subtitle { color: var(--text-muted); margin-bottom: 2rem; font-size: 0.9rem; }
+    .page-subtitle a { color: var(--accent); text-decoration: none; }
+    h2 { font-family: var(--serif); font-weight: 600; font-size: 1.25rem; color: var(--text); letter-spacing: -0.02em; }
+    .mono { font-family: var(--mono); font-size: 0.85em; }
+
+    /* FORMS */
+    .form-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 2rem; box-shadow: var(--shadow); max-width: 420px; }
+    .form-group { margin-bottom: 1.25rem; }
+    .form-group label { display: block; font-size: 0.78rem; font-weight: 500; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 0.4rem; }
+    .form-group input, .form-group select { width: 100%; border: 1px solid var(--border); border-radius: var(--radius); padding: 0.6rem 0.75rem; font-family: var(--sans); font-size: 0.9rem; color: var(--text); background: var(--bg); transition: border-color 0.15s, box-shadow 0.15s; outline: none; }
+    .form-group input:focus, .form-group select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(42,92,69,0.1); }
+    .hint { font-size: 0.75rem; color: var(--text-faint); margin-top: 0.3rem; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+
+    /* BUTTONS */
+    .btn { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.55rem 1.1rem; border-radius: var(--radius); font-family: var(--sans); font-size: 0.875rem; font-weight: 500; cursor: pointer; border: 1px solid transparent; transition: all 0.15s; text-decoration: none; }
+    .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn-primary:hover { background: var(--accent-dim); }
+    .btn-secondary { background: var(--surface); color: var(--text); border-color: var(--border); }
+    .btn-secondary:hover { background: var(--bg); }
+    .btn-danger { background: var(--danger-light); color: var(--danger); border-color: #f5c6c3; }
+    .btn-danger:hover { background: #fce8e7; }
+    .btn-sm { padding: 0.3rem 0.65rem; font-size: 0.8rem; }
+    .btn-full { width: 100%; justify-content: center; }
+
+    /* ALERTS */
+    .alert { padding: 0.75rem 1rem; border-radius: var(--radius); font-size: 0.875rem; margin-bottom: 1.25rem; border: 1px solid transparent; }
+    .alert-danger { background: var(--danger-light); color: var(--danger); border-color: #f5c6c3; }
+    .alert-success { background: var(--accent-light); color: var(--accent); border-color: #b8ddc8; }
+    .alert-info { background: #EFF6FF; color: #1D4ED8; border-color: #BFDBFE; }
+
+    /* TABLES */
+    .table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; box-shadow: var(--shadow); }
+    table { width: 100%; border-collapse: collapse; }
+    thead { background: var(--bg); }
+    th { padding: 0.65rem 1rem; text-align: left; font-size: 0.72rem; font-weight: 500; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; border-bottom: 1px solid var(--border); }
+    td { padding: 0.75rem 1rem; font-size: 0.875rem; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: var(--bg); }
+    .td-actions { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+
+    /* BADGES */
+    .badge { display: inline-block; padding: 0.15rem 0.5rem; border-radius: 99px; font-size: 0.72rem; font-weight: 500; letter-spacing: 0.03em; }
+    .badge-success { background: var(--accent-light); color: var(--accent); }
+    .badge-danger { background: var(--danger-light); color: var(--danger); }
+    .badge-warn { background: var(--warn-light); color: var(--warn); }
+    .badge-gray { background: var(--bg); color: var(--text-muted); border: 1px solid var(--border); }
+
+    /* TOAST */
+    #toast-container { position: fixed; bottom: 1.5rem; right: 1.5rem; display: flex; flex-direction: column; gap: 0.5rem; z-index: 999; }
+    .toast { background: var(--text); color: #fff; padding: 0.65rem 1.1rem; border-radius: var(--radius); font-size: 0.85rem; box-shadow: var(--shadow-md); animation: slideUp 0.25s ease; max-width: 300px; }
+    .toast.toast-success { background: var(--accent); }
+    .toast.toast-error { background: var(--danger); }
+    .toast.toast-info { background: #1D4ED8; }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+    /* MODAL */
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.35); z-index: 300; align-items: center; justify-content: center; padding: 1rem; }
+    .modal-overlay.open { display: flex; }
+    .modal { background: var(--surface); border-radius: 10px; box-shadow: var(--shadow-md); width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto; }
+    .modal-header { padding: 1.25rem 1.5rem 1rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+    .modal-header h3 { font-family: var(--serif); font-size: 1.15rem; font-weight: 600; }
+    .modal-body { padding: 1.5rem; }
+    .modal-footer { padding: 1rem 1.5rem; border-top: 1px solid var(--border); display: flex; gap: 0.5rem; justify-content: flex-end; }
+    .modal-close { background: none; border: none; cursor: pointer; color: var(--text-faint); font-size: 1.1rem; line-height: 1; border-radius: var(--radius); padding: 0.2rem 0.4rem; transition: color 0.15s; }
+    .modal-close:hover { color: var(--text); }
+
+    /* HOME */
+    .hero { text-align: center; padding: 3rem 0 2rem; }
+    .hero-title { font-family: var(--serif); font-size: 2.8rem; font-weight: 700; color: var(--text); letter-spacing: -0.04em; line-height: 1.1; margin-bottom: 1rem; }
+    .hero-sub { color: var(--text-muted); max-width: 420px; margin: 0 auto 2rem; font-size: 1rem; line-height: 1.7; }
+    .hero-actions { display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap; }
+    .feature-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; margin-top: 3rem; }
+    .feature-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1.25rem; box-shadow: var(--shadow); }
+    .feature-icon { font-size: 1.3rem; margin-bottom: 0.5rem; }
+    .feature-title { font-weight: 600; font-size: 0.875rem; margin-bottom: 0.25rem; }
+    .feature-desc { font-size: 0.8rem; color: var(--text-muted); line-height: 1.5; }
+
+    /* VERIFY */
+    .verify-box { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 2rem; box-shadow: var(--shadow); max-width: 420px; }
+    .verify-email-display { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.5rem 0.85rem; font-family: var(--mono); font-size: 0.85rem; color: var(--accent); margin: 0.75rem 0 1.25rem; display: inline-block; }
+
+    /* PROFILE */
+    .profile-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 2rem; box-shadow: var(--shadow); }
+    .profile-avatar { width: 56px; height: 56px; background: var(--accent-light); color: var(--accent); border-radius: 50%; font-family: var(--serif); font-size: 1.3rem; font-weight: 600; display: flex; align-items: center; justify-content: center; margin-bottom: 1rem; }
+    .profile-name { font-family: var(--serif); font-size: 1.4rem; font-weight: 600; letter-spacing: -0.02em; }
+    .profile-email { color: var(--text-muted); font-size: 0.875rem; margin-bottom: 1rem; }
+    .profile-meta { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
+
+    /* REQUESTS */
+    .req-items-group { display: flex; flex-direction: column; gap: 0.5rem; }
+    .req-item-row { display: flex; gap: 0.5rem; align-items: center; }
+    .req-item-row input { flex: 1; border: 1px solid var(--border); border-radius: var(--radius); padding: 0.5rem 0.7rem; font-family: var(--sans); font-size: 0.875rem; background: var(--bg); outline: none; }
+    .req-item-row input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(42,92,69,0.1); }
+    .req-item-row .qty { flex: 0 0 70px; }
+    .remove-item-btn { background: none; border: none; cursor: pointer; color: var(--text-faint); font-size: 1rem; padding: 0.2rem 0.4rem; border-radius: var(--radius); transition: color 0.15s; }
+    .remove-item-btn:hover { color: var(--danger); }
+
+    /* SECTION HEADER */
+    .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; }
+
+    /* CHECKBOX */
+    .check-row { display: flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; }
+    .check-row input[type=checkbox] { accent-color: var(--accent); width: 15px; height: 15px; }
+
+    /* EMPTY */
+    .empty { text-align: center; padding: 3rem 1rem; color: var(--text-faint); font-size: 0.875rem; }
+    .empty-icon { font-size: 2rem; margin-bottom: 0.5rem; }
+
+    @media (max-width: 600px) {
+      .feature-grid { grid-template-columns: 1fr; }
+      nav { padding: 0 1rem; }
+      main { padding: 1.5rem 1rem; }
+      .form-card { padding: 1.25rem; }
+      .two-col { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body class="not-authenticated">
+
+<nav>
+  <span class="nav-brand" onclick="navigateTo('#/')">⬡ Full-Stack App</span>
+  <div class="nav-links">
+    <button class="role-logged-out" onclick="navigateTo('#/login')">Login</button>
+    <button class="role-logged-out" onclick="navigateTo('#/register')" style="color:var(--accent);font-weight:500">Register</button>
+    <div class="dropdown role-logged-in" id="user-dropdown">
+      <button class="dropdown-trigger" onclick="toggleDropdown(event)">
+        <span id="nav-username">User</span> ▾
+      </button>
+      <div class="dropdown-menu">
+        <div class="dropdown-username" id="nav-email"></div>
+        <button onclick="go('#/profile')">Profile</button>
+        <button onclick="go('#/requests')">My Requests</button>
+        <button class="role-admin" onclick="go('#/employees')">Employees</button>
+        <button class="role-admin" onclick="go('#/accounts')">Accounts</button>
+        <button class="role-admin" onclick="go('#/departments')">Departments</button>
+        <button onclick="logout()" style="color:var(--danger)">Logout</button>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<div id="toast-container"></div>
+
+<!-- MODAL: Account -->
+<div class="modal-overlay" id="modal-account">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modal-account-title">Add Account</h3>
+      <button class="modal-close" onclick="closeModal('modal-account')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="two-col">
+        <div class="form-group"><label>First Name</label><input id="ma-first" placeholder="Jane" /></div>
+        <div class="form-group"><label>Last Name</label><input id="ma-last" placeholder="Doe" /></div>
+      </div>
+      <div class="form-group"><label>Email</label><input id="ma-email" type="email" placeholder="jane@example.com" /></div>
+      <div class="form-group"><label>Password</label><input id="ma-pw" type="password" placeholder="min 6 chars" /></div>
+      <div class="form-group"><label>Role</label><select id="ma-role"><option value="user">User</option><option value="admin">Admin</option></select></div>
+      <div class="check-row"><input type="checkbox" id="ma-verified" /><label for="ma-verified" style="text-transform:none;letter-spacing:0;font-size:0.875rem;color:var(--text)">Verified</label></div>
+      <div id="ma-error" class="alert alert-danger" style="display:none;margin-top:1rem"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-account')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveAccount()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Employee -->
+<div class="modal-overlay" id="modal-employee">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modal-emp-title">Add Employee</h3>
+      <button class="modal-close" onclick="closeModal('modal-employee')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group"><label>Employee ID</label><input id="me-id" placeholder="EMP-001" /></div>
+      <div class="form-group"><label>User Email</label><input id="me-email" placeholder="must match an existing account" /></div>
+      <div class="form-group"><label>Position</label><input id="me-position" placeholder="e.g. Senior Developer" /></div>
+      <div class="form-group"><label>Department</label><select id="me-dept"></select></div>
+      <div class="form-group"><label>Hire Date</label><input id="me-hire" type="date" /></div>
+      <div id="me-error" class="alert alert-danger" style="display:none;margin-top:1rem"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-employee')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveEmployee()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Request -->
+<div class="modal-overlay" id="modal-request">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>New Request</h3>
+      <button class="modal-close" onclick="closeModal('modal-request')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group"><label>Type</label><select id="req-type"><option value="Equipment">Equipment</option><option value="Leave">Leave</option><option value="Resources">Resources</option></select></div>
+      <div class="form-group">
+        <label>Items</label>
+        <div id="req-items" class="req-items-group"></div>
+        <button class="btn btn-secondary btn-sm" style="margin-top:0.5rem" onclick="addRequestItem()">+ Add item</button>
+      </div>
+      <div id="req-error" class="alert alert-danger" style="display:none;margin-top:1rem"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-request')">Cancel</button>
+      <button class="btn btn-primary" onclick="submitRequest()">Submit</button>
+    </div>
+  </div>
+</div>
+
+<main>
+
+  <!-- HOME -->
+  <section id="home-page" class="page">
+    <div class="hero">
+      <div class="hero-title">Your workspace,<br><em style="color:var(--accent);font-style:italic">built from scratch.</em></div>
+      <p class="hero-sub">A role-based single-page application — registration, authentication, admin controls, and request management.</p>
+      <div class="hero-actions">
+        <button class="btn btn-primary role-logged-out" onclick="navigateTo('#/register')">Get started</button>
+        <button class="btn btn-secondary role-logged-out" onclick="navigateTo('#/login')">Sign in</button>
+        <button class="btn btn-primary role-logged-in" onclick="navigateTo('#/profile')">Go to profile →</button>
+      </div>
+    </div>
+    <div class="feature-grid">
+      <div class="feature-card"><div class="feature-icon">🔐</div><div class="feature-title">Auth Flow</div><div class="feature-desc">Register, verify email, and log in with persisted sessions.</div></div>
+      <div class="feature-card"><div class="feature-icon">👥</div><div class="feature-title">Role Management</div><div class="feature-desc">Admin and user roles with protected routes and UI gating.</div></div>
+      <div class="feature-card"><div class="feature-icon">📋</div><div class="feature-title">Request Tracking</div><div class="feature-desc">Submit equipment, leave, and resource requests with status badges.</div></div>
+    </div>
+  </section>
+
+  <!-- REGISTER -->
+  <section id="register-page" class="page">
+    <div class="page-title">Create account</div>
+    <div class="page-subtitle">Already have one? <a href="#" onclick="navigateTo('#/login')">Sign in</a></div>
+    <div class="form-card">
+      <div class="two-col">
+        <div class="form-group"><label>First Name</label><input id="reg-first" placeholder="Jane" /></div>
+        <div class="form-group"><label>Last Name</label><input id="reg-last" placeholder="Doe" /></div>
+      </div>
+      <div class="form-group"><label>Email</label><input id="reg-email" type="email" placeholder="jane@example.com" /></div>
+      <div class="form-group">
+        <label>Password</label>
+        <input id="reg-pw" type="password" placeholder="at least 6 characters" onkeydown="if(event.key==='Enter')register()" />
+        <div class="hint">Minimum 6 characters</div>
+      </div>
+      <div id="reg-error" class="alert alert-danger" style="display:none"></div>
+      <button class="btn btn-primary btn-full" onclick="register()">Create account</button>
+    </div>
+  </section>
+
+  <!-- VERIFY EMAIL -->
+  <section id="verify-email-page" class="page">
+    <div class="page-title">Check your inbox</div>
+    <div class="page-subtitle">We sent a verification link to your email address.</div>
+    <div class="verify-box">
+      <div style="font-size:0.875rem;color:var(--text-muted)">Verification sent to</div>
+      <div class="verify-email-display" id="verify-email-display">—</div>
+      <p style="font-size:0.875rem;color:var(--text-muted);margin-bottom:1.25rem">In a real app, you'd click a link in the email. For this prototype, simulate it below.</p>
+      <button class="btn btn-primary" onclick="simulateVerify()">✅ Simulate Email Verification</button>
+      <div id="verify-error" class="alert alert-danger" style="display:none;margin-top:1rem"></div>
+    </div>
+  </section>
+
+  <!-- LOGIN -->
+  <section id="login-page" class="page">
+    <div class="page-title">Welcome back</div>
+    <div class="page-subtitle">No account? <a href="#" onclick="navigateTo('#/register')">Register</a></div>
+    <div class="form-card">
+      <div class="form-group"><label>Email</label><input id="login-email" type="email" placeholder="you@example.com" /></div>
+      <div class="form-group"><label>Password</label><input id="login-pw" type="password" placeholder="••••••••" onkeydown="if(event.key==='Enter')login()" /></div>
+      <div class="alert alert-info" style="font-size:0.8rem;margin-bottom:1.25rem">
+        <strong>Demo admin:</strong> <span class="mono">admin@example.com</span> / <span class="mono">Password123!</span>
+      </div>
+      <div id="login-error" class="alert alert-danger" style="display:none"></div>
+      <button class="btn btn-primary btn-full" onclick="login()">Sign in</button>
+    </div>
+  </section>
+
+  <!-- PROFILE -->
+  <section id="profile-page" class="page">
+    <div class="page-title">Profile</div>
+    <div id="profile-content"></div>
+  </section>
+
+  <!-- EMPLOYEES -->
+  <section id="employees-page" class="page role-admin">
+    <div class="section-header">
+      <h2>Employees</h2>
+      <button class="btn btn-primary btn-sm" onclick="openAddEmployee()">+ Add Employee</button>
+    </div>
+    <div id="employees-table"></div>
+  </section>
+
+  <!-- DEPARTMENTS -->
+  <section id="departments-page" class="page role-admin">
+    <div class="section-header">
+      <h2>Departments</h2>
+      <button class="btn btn-primary btn-sm" onclick="showToast('Add Department — not implemented yet','info')">+ Add Department</button>
+    </div>
+    <div id="departments-table"></div>
+  </section>
+
+  <!-- ACCOUNTS -->
+  <section id="accounts-page" class="page role-admin">
+    <div class="section-header">
+      <h2>Accounts</h2>
+      <button class="btn btn-primary btn-sm" onclick="openAddAccount()">+ Add Account</button>
+    </div>
+    <div id="accounts-table"></div>
+  </section>
+
+  <!-- REQUESTS -->
+  <section id="requests-page" class="page">
+    <div class="section-header">
+      <h2>My Requests</h2>
+      <button class="btn btn-primary btn-sm" onclick="openNewRequest()">+ New Request</button>
+    </div>
+    <div id="requests-table"></div>
+  </section>
+
+</main>
+
+<script>
+// ═══ STORAGE ═══
+const STORAGE_KEY = 'ipt_demo_v1';
+
+function loadFromStorage() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      window.db = JSON.parse(raw);
+      if (!window.db.accounts || !window.db.departments) throw new Error();
+    } else throw new Error();
+  } catch {
+    window.db = {
+      accounts: [{ id:'acc-1', firstName:'Admin', lastName:'User', email:'admin@example.com', password:'Password123!', role:'admin', verified:true }],
+      departments: [
+        { id:'dept-1', name:'Engineering', description:'Product and platform engineering' },
+        { id:'dept-2', name:'Human Resources', description:'People operations and culture' }
+      ],
+      employees: [],
+      requests: []
+    };
+    saveToStorage();
+  }
+}
+
+function saveToStorage() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(window.db));
+}
+
+// ═══ AUTH STATE ═══
+let currentUser = null;
+
+function setAuthState(isAuth, user = null) {
+  currentUser = user;
+  document.body.classList.toggle('authenticated', isAuth);
+  document.body.classList.toggle('not-authenticated', !isAuth);
+  document.body.classList.toggle('is-admin', isAuth && user?.role === 'admin');
+  if (isAuth && user) {
+    document.getElementById('nav-username').textContent = user.firstName;
+    document.getElementById('nav-email').textContent = user.email;
+  }
+}
+
+// ═══ ROUTING ═══
+const protectedRoutes = ['#/profile', '#/requests'];
+const adminRoutes = ['#/employees', '#/accounts', '#/departments'];
+
+function navigateTo(hash) { window.location.hash = hash; }
+
+function go(hash) {
+  closeAllDropdowns();
+  navigateTo(hash);
+}
+
+function handleRouting() {
+  const hash = window.location.hash || '#/';
+  if (protectedRoutes.includes(hash) && !currentUser) return navigateTo('#/login');
+  if (adminRoutes.includes(hash) && currentUser?.role !== 'admin') {
+    showToast('Access denied — admin only', 'error');
+    return navigateTo('#/');
+  }
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  closeAllDropdowns();
+  const map = {
+    '#/': 'home-page', '#/register': 'register-page', '#/verify-email': 'verify-email-page',
+    '#/login': 'login-page', '#/profile': 'profile-page', '#/employees': 'employees-page',
+    '#/departments': 'departments-page', '#/accounts': 'accounts-page', '#/requests': 'requests-page'
+  };
+  const page = document.getElementById(map[hash] || 'home-page');
+  if (page) page.classList.add('active');
+
+  if (hash === '#/profile') renderProfile();
+  if (hash === '#/employees') renderEmployeesTable();
+  if (hash === '#/accounts') renderAccountsList();
+  if (hash === '#/departments') renderDepartmentsTable();
+  if (hash === '#/requests') renderRequestsTable();
+  if (hash === '#/verify-email') {
+    const email = localStorage.getItem('unverified_email') || '';
+    document.getElementById('verify-email-display').textContent = email || '(no email)';
+    document.getElementById('verify-error').style.display = 'none';
+  }
+}
+
+window.addEventListener('hashchange', handleRouting);
+
+// ═══ REGISTER ═══
+function register() {
+  const first = document.getElementById('reg-first').value.trim();
+  const last = document.getElementById('reg-last').value.trim();
+  const email = document.getElementById('reg-email').value.trim().toLowerCase();
+  const pw = document.getElementById('reg-pw').value;
+  const errEl = document.getElementById('reg-error');
+  errEl.style.display = 'none';
+  if (!first || !last || !email || !pw) return showError(errEl, 'All fields are required.');
+  if (pw.length < 6) return showError(errEl, 'Password must be at least 6 characters.');
+  if (window.db.accounts.find(a => a.email === email)) return showError(errEl, 'An account with this email already exists.');
+  window.db.accounts.push({ id:'acc-'+Date.now(), firstName:first, lastName:last, email, password:pw, role:'user', verified:false });
+  saveToStorage();
+  localStorage.setItem('unverified_email', email);
+  navigateTo('#/verify-email');
+}
+
+// ═══ VERIFY ═══
+function simulateVerify() {
+  const email = localStorage.getItem('unverified_email');
+  const errEl = document.getElementById('verify-error');
+  errEl.style.display = 'none';
+  const account = window.db.accounts.find(a => a.email === email);
+  if (!account) return showError(errEl, 'Account not found. Please register again.');
+  account.verified = true;
+  saveToStorage();
+  localStorage.removeItem('unverified_email');
+  showToast('Email verified! You can now log in.', 'success');
+  navigateTo('#/login');
+}
+
+// ═══ LOGIN ═══
+function login() {
+  const email = document.getElementById('login-email').value.trim().toLowerCase();
+  const pw = document.getElementById('login-pw').value;
+  const errEl = document.getElementById('login-error');
+  errEl.style.display = 'none';
+  const account = window.db.accounts.find(a => a.email === email && a.password === pw && a.verified);
+  if (!account) return showError(errEl, 'Invalid credentials, or account not verified.');
+  localStorage.setItem('auth_token', email);
+  setAuthState(true, account);
+  document.getElementById('login-email').value = '';
+  document.getElementById('login-pw').value = '';
+  showToast('Welcome back, ' + account.firstName + '!', 'success');
+  navigateTo('#/profile');
+}
+
+// ═══ LOGOUT ═══
+function logout() {
+  localStorage.removeItem('auth_token');
+  setAuthState(false);
+  showToast('Signed out.', 'info');
+  navigateTo('#/');
+}
+
+// ═══ PROFILE ═══
+function renderProfile() {
+  if (!currentUser) return;
+  const u = currentUser;
+  const initials = (u.firstName[0] + u.lastName[0]).toUpperCase();
+  document.getElementById('profile-content').innerHTML = `
+    <div class="profile-card">
+      <div class="profile-avatar">${initials}</div>
+      <div class="profile-name">${u.firstName} ${u.lastName}</div>
+      <div class="profile-email">${u.email}</div>
+      <div class="profile-meta">
+        <span class="badge ${u.role==='admin'?'badge-success':'badge-gray'}">${u.role}</span>
+        <span class="badge badge-success">Verified</span>
+      </div>
+      <button class="btn btn-secondary" onclick="showToast('Edit Profile — coming soon!','info')">Edit Profile</button>
+    </div>
+  `;
+}
+
+// ═══ ACCOUNTS ═══
+let editingAccountId = null;
+
+function renderAccountsList() {
+  const accs = window.db.accounts;
+  if (!accs.length) { document.getElementById('accounts-table').innerHTML = '<div class="empty"><div class="empty-icon">👤</div>No accounts yet.</div>'; return; }
+  document.getElementById('accounts-table').innerHTML = `
+    <div class="table-wrap"><table>
+      <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Verified</th><th>Actions</th></tr></thead>
+      <tbody>${accs.map(a => `
+        <tr>
+          <td>${a.firstName} ${a.lastName}</td>
+          <td class="mono" style="font-size:0.8rem">${a.email}</td>
+          <td><span class="badge ${a.role==='admin'?'badge-success':'badge-gray'}">${a.role}</span></td>
+          <td>${a.verified?'<span class="badge badge-success">Yes</span>':'<span class="badge badge-warn">No</span>'}</td>
+          <td><div class="td-actions">
+            <button class="btn btn-secondary btn-sm" onclick="openEditAccount('${a.id}')">Edit</button>
+            <button class="btn btn-secondary btn-sm" onclick="resetPassword('${a.id}')">Reset PW</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteAccount('${a.id}')">Delete</button>
+          </div></td>
+        </tr>`).join('')}
+      </tbody>
+    </table></div>`;
+}
+
+function openAddAccount() {
+  editingAccountId = null;
+  document.getElementById('modal-account-title').textContent = 'Add Account';
+  ['ma-first','ma-last','ma-email','ma-pw'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('ma-role').value = 'user';
+  document.getElementById('ma-verified').checked = false;
+  document.getElementById('ma-error').style.display = 'none';
+  openModal('modal-account');
+}
+
+function openEditAccount(id) {
+  editingAccountId = id;
+  const a = window.db.accounts.find(a => a.id === id);
+  document.getElementById('modal-account-title').textContent = 'Edit Account';
+  document.getElementById('ma-first').value = a.firstName;
+  document.getElementById('ma-last').value = a.lastName;
+  document.getElementById('ma-email').value = a.email;
+  document.getElementById('ma-pw').value = '';
+  document.getElementById('ma-role').value = a.role;
+  document.getElementById('ma-verified').checked = a.verified;
+  document.getElementById('ma-error').style.display = 'none';
+  openModal('modal-account');
+}
+
+function saveAccount() {
+  const first = document.getElementById('ma-first').value.trim();
+  const last = document.getElementById('ma-last').value.trim();
+  const email = document.getElementById('ma-email').value.trim().toLowerCase();
+  const pw = document.getElementById('ma-pw').value;
+  const role = document.getElementById('ma-role').value;
+  const verified = document.getElementById('ma-verified').checked;
+  const errEl = document.getElementById('ma-error');
+  errEl.style.display = 'none';
+  if (!first || !last || !email) return showError(errEl, 'First name, last name, and email are required.');
+  if (editingAccountId) {
+    const a = window.db.accounts.find(a => a.id === editingAccountId);
+    a.firstName = first; a.lastName = last; a.email = email; a.role = role; a.verified = verified;
+    if (pw) { if (pw.length < 6) return showError(errEl, 'Password min 6 chars.'); a.password = pw; }
+    showToast('Account updated.', 'success');
+  } else {
+    if (!pw || pw.length < 6) return showError(errEl, 'Password required (min 6 chars).');
+    if (window.db.accounts.find(a => a.email === email)) return showError(errEl, 'Email already in use.');
+    window.db.accounts.push({ id:'acc-'+Date.now(), firstName:first, lastName:last, email, password:pw, role, verified });
+    showToast('Account created.', 'success');
+  }
+  saveToStorage(); closeModal('modal-account'); renderAccountsList();
+}
+
+function resetPassword(id) {
+  const pw = prompt('New password (min 6 characters):');
+  if (!pw) return;
+  if (pw.length < 6) { showToast('Password too short.', 'error'); return; }
+  window.db.accounts.find(a => a.id === id).password = pw;
+  saveToStorage(); showToast('Password reset.', 'success');
+}
+
+function deleteAccount(id) {
+  if (currentUser?.id === id) { showToast('Cannot delete your own account.', 'error'); return; }
+  if (!confirm('Delete this account? This cannot be undone.')) return;
+  window.db.accounts = window.db.accounts.filter(a => a.id !== id);
+  saveToStorage(); renderAccountsList(); showToast('Account deleted.', 'info');
+}
+
+// ═══ DEPARTMENTS ═══
+function renderDepartmentsTable() {
+  const depts = window.db.departments;
+  if (!depts.length) { document.getElementById('departments-table').innerHTML = '<div class="empty"><div class="empty-icon">🏢</div>No departments.</div>'; return; }
+  document.getElementById('departments-table').innerHTML = `
+    <div class="table-wrap"><table>
+      <thead><tr><th>Name</th><th>Description</th><th>Actions</th></tr></thead>
+      <tbody>${depts.map(d => `
+        <tr>
+          <td style="font-weight:500">${d.name}</td>
+          <td style="color:var(--text-muted)">${d.description}</td>
+          <td><div class="td-actions">
+            <button class="btn btn-secondary btn-sm" onclick="showToast('Edit not implemented','info')">Edit</button>
+            <button class="btn btn-danger btn-sm" onclick="showToast('Delete not implemented','info')">Delete</button>
+          </div></td>
+        </tr>`).join('')}
+      </tbody>
+    </table></div>`;
+}
+
+// ═══ EMPLOYEES ═══
+let editingEmployeeId = null;
+
+function renderEmployeesTable() {
+  const emps = window.db.employees;
+  if (!emps.length) { document.getElementById('employees-table').innerHTML = '<div class="empty"><div class="empty-icon">👷</div>No employees yet. Add one above.</div>'; return; }
+  document.getElementById('employees-table').innerHTML = `
+    <div class="table-wrap"><table>
+      <thead><tr><th>ID</th><th>User</th><th>Position</th><th>Dept</th><th>Hired</th><th>Actions</th></tr></thead>
+      <tbody>${emps.map(e => {
+        const dept = window.db.departments.find(d => d.id === e.deptId);
+        return `<tr>
+          <td class="mono" style="font-size:0.8rem">${e.employeeId}</td>
+          <td class="mono" style="font-size:0.8rem">${e.userEmail}</td>
+          <td>${e.position}</td>
+          <td>${dept?.name||'—'}</td>
+          <td style="color:var(--text-muted);font-size:0.8rem">${e.hireDate}</td>
+          <td><div class="td-actions">
+            <button class="btn btn-secondary btn-sm" onclick="openEditEmployee('${e.id}')">Edit</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteEmployee('${e.id}')">Delete</button>
+          </div></td>
+        </tr>`;
+      }).join('')}
+      </tbody>
+    </table></div>`;
+}
+
+function openAddEmployee() {
+  editingEmployeeId = null;
+  document.getElementById('modal-emp-title').textContent = 'Add Employee';
+  ['me-id','me-email','me-position'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('me-hire').value = new Date().toISOString().split('T')[0];
+  document.getElementById('me-error').style.display = 'none';
+  populateDeptDropdown('me-dept');
+  openModal('modal-employee');
+}
+
+function openEditEmployee(id) {
+  editingEmployeeId = id;
+  const e = window.db.employees.find(e => e.id === id);
+  document.getElementById('modal-emp-title').textContent = 'Edit Employee';
+  document.getElementById('me-id').value = e.employeeId;
+  document.getElementById('me-email').value = e.userEmail;
+  document.getElementById('me-position').value = e.position;
+  document.getElementById('me-hire').value = e.hireDate;
+  document.getElementById('me-error').style.display = 'none';
+  populateDeptDropdown('me-dept', e.deptId);
+  openModal('modal-employee');
+}
+
+function populateDeptDropdown(selectId, selectedId = null) {
+  document.getElementById(selectId).innerHTML = window.db.departments.map(d =>
+    `<option value="${d.id}" ${d.id===selectedId?'selected':''}>${d.name}</option>`).join('');
+}
+
+function saveEmployee() {
+  const employeeId = document.getElementById('me-id').value.trim();
+  const userEmail = document.getElementById('me-email').value.trim().toLowerCase();
+  const position = document.getElementById('me-position').value.trim();
+  const deptId = document.getElementById('me-dept').value;
+  const hireDate = document.getElementById('me-hire').value;
+  const errEl = document.getElementById('me-error');
+  errEl.style.display = 'none';
+  if (!employeeId || !userEmail || !position) return showError(errEl, 'All fields are required.');
+  const account = window.db.accounts.find(a => a.email === userEmail);
+  if (!account) return showError(errEl, 'No account found with that email.');
+  if (editingEmployeeId) {
+    Object.assign(window.db.employees.find(e => e.id === editingEmployeeId), { employeeId, userEmail, userId:account.id, position, deptId, hireDate });
+    showToast('Employee updated.', 'success');
+  } else {
+    window.db.employees.push({ id:'emp-'+Date.now(), employeeId, userEmail, userId:account.id, position, deptId, hireDate });
+    showToast('Employee added.', 'success');
+  }
+  saveToStorage(); closeModal('modal-employee'); renderEmployeesTable();
+}
+
+function deleteEmployee(id) {
+  if (!confirm('Delete this employee record?')) return;
+  window.db.employees = window.db.employees.filter(e => e.id !== id);
+  saveToStorage(); renderEmployeesTable(); showToast('Employee deleted.', 'info');
+}
+
+// ═══ REQUESTS ═══
+function renderRequestsTable() {
+  const reqs = window.db.requests.filter(r => r.employeeEmail === currentUser?.email);
+  if (!reqs.length) { document.getElementById('requests-table').innerHTML = '<div class="empty"><div class="empty-icon">📋</div>No requests yet. Submit one above.</div>'; return; }
+  const cls = { Pending:'badge-warn', Approved:'badge-success', Rejected:'badge-danger' };
+  document.getElementById('requests-table').innerHTML = `
+    <div class="table-wrap"><table>
+      <thead><tr><th>Type</th><th>Items</th><th>Date</th><th>Status</th></tr></thead>
+      <tbody>${reqs.map(r => `
+        <tr>
+          <td style="font-weight:500">${r.type}</td>
+          <td style="color:var(--text-muted);font-size:0.8rem">${r.items.map(i=>i.name+' ×'+i.qty).join(', ')}</td>
+          <td style="color:var(--text-muted);font-size:0.8rem">${r.date}</td>
+          <td><span class="badge ${cls[r.status]||'badge-gray'}">${r.status}</span></td>
+        </tr>`).join('')}
+      </tbody>
+    </table></div>`;
+}
+
+function openNewRequest() {
+  document.getElementById('req-error').style.display = 'none';
+  document.getElementById('req-items').innerHTML = '';
+  addRequestItem();
+  openModal('modal-request');
+}
+
+function addRequestItem() {
+  const row = document.createElement('div');
+  row.className = 'req-item-row';
+  row.innerHTML = `<input placeholder="Item name" /><input class="qty" type="number" min="1" value="1" /><button class="remove-item-btn" onclick="this.parentElement.remove()">✕</button>`;
+  document.getElementById('req-items').appendChild(row);
+}
+
+function submitRequest() {
+  const errEl = document.getElementById('req-error');
+  errEl.style.display = 'none';
+  const type = document.getElementById('req-type').value;
+  const rows = document.querySelectorAll('#req-items .req-item-row');
+  const items = [];
+  rows.forEach(row => {
+    const inputs = row.querySelectorAll('input');
+    const name = inputs[0].value.trim();
+    const qty = parseInt(inputs[1].value) || 1;
+    if (name) items.push({ name, qty });
+  });
+  if (!items.length) return showError(errEl, 'Add at least one item.');
+  window.db.requests.push({
+    id: 'req-'+Date.now(), type, items, status:'Pending',
+    date: new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}),
+    employeeEmail: currentUser.email
+  });
+  saveToStorage(); closeModal('modal-request'); renderRequestsTable();
+  showToast('Request submitted.', 'success');
+}
+
+// ═══ UI HELPERS ═══
+function showToast(msg, type='info') {
+  const t = document.createElement('div');
+  t.className = 'toast toast-'+type;
+  t.textContent = msg;
+  document.getElementById('toast-container').appendChild(t);
+  setTimeout(() => t.remove(), 3200);
+}
+
+function showError(el, msg) { el.textContent = msg; el.style.display = 'block'; }
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+function toggleDropdown(e) {
+  e.stopPropagation();
+  document.getElementById('user-dropdown').classList.toggle('open');
+}
+function closeAllDropdowns() {
+  document.querySelectorAll('.dropdown').forEach(d => d.classList.remove('open'));
+}
+
+document.addEventListener('click', () => closeAllDropdowns());
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', e => { if (e.target === overlay) overlay.classList.remove('open'); });
+});
+
+// ═══ INIT ═══
+loadFromStorage();
+const token = localStorage.getItem('auth_token');
+if (token) {
+  const user = window.db.accounts.find(a => a.email === token);
+  if (user) setAuthState(true, user); else localStorage.removeItem('auth_token');
+}
+if (!window.location.hash) navigateTo('#/');
+handleRouting();
+</script>
+</body>
+</html>
